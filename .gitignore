@@ -1,0 +1,12 @@
+target/
+.idea/
+*.iml
+.DS_Store
+
+# Configuration locale confidentielle
+src/main/resources/db.properties
+
+# Fichiers compilés et journaux
+*.war
+*.log
+.env
