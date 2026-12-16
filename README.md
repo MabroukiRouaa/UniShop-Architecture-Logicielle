@@ -67,3 +67,55 @@ Sur Windows, Tomcat peut être démarré avec `bin\startup.bat`. Sur Linux/macOS
 - Les JSP utilisent JSTL 3 avec l'URI `jakarta.tags.core`.
 - Les pages JSP ne contiennent pas de requêtes SQL.
 - Pour une vraie boutique, ajouter l'authentification, la protection CSRF, la validation renforcée, la gestion des erreurs et un processus de paiement sécurisé. Cette application est un support pédagogique, pas une boutique prête pour la production.
+-----------------------------------------------------------------------------
+## Évaluation 1 — Déploiement de UniShop
+
+### Environnement technique
+
+- Java JDK 17.0.13 LTS
+- IntelliJ IDEA
+- Apache Maven 3.8.1
+- Apache Tomcat 11.0.30
+- MySQL 8.0.30
+- MySQL Connector/J 9.4.0
+- Git et GitHub
+
+### Instructions d'installation
+
+1. Cloner le dépôt et sélectionner la branche `evaluation-1-deploiement`.
+2. Importer le script `database/unishop_db.sql` dans MySQL.
+3. Créer un utilisateur MySQL dédié disposant des permissions nécessaires sur la base `unishop_db`.
+4. Copier `src/main/resources/db.properties.example` vers `src/main/resources/db.properties`.
+5. Renseigner les identifiants MySQL locaux.
+6. Compiler le projet avec `mvn clean package` ou avec Maven intégré à IntelliJ.
+7. Copier le fichier `target/UniShop.war` dans le dossier `webapps` de Tomcat.
+8. Démarrer Tomcat.
+
+### Accès à l'application
+
+Dans notre environnement, Tomcat utilise le port 8081 en raison d'un conflit avec Oracle sur le port 8080.
+
+Adresse : `http://localhost:8081/UniShop/produits`
+
+### Fonctionnalités testées
+
+- Affichage du catalogue.
+- Recherche de produits.
+- Consultation des détails d'un produit.
+- Création d'une commande.
+- Enregistrement des données dans MySQL.
+- Calcul du montant total.
+- Mise à jour automatique du stock.
+
+### Difficultés rencontrées et solutions
+
+- Conflit entre les versions de Java : configuration du JDK 17.
+- Maven indisponible dans PowerShell : utilisation de Maven intégré à IntelliJ.
+- Authentification MySQL : configuration d'un utilisateur dédié.
+- Conflit du port 8080 : configuration de Tomcat sur le port 8081.
+- Erreur HTTP 500 : reconstruction du fichier WAR avec Maven.
+- Erreur de compilation Java : correction de l'expression régulière de validation des adresses e-mail.
+
+### Résultat
+
+L'application UniShop a été déployée avec succès. Les tests fonctionnels et les vérifications SQL confirment son fonctionnement.
