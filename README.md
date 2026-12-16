@@ -119,3 +119,155 @@ Adresse : `http://localhost:8081/UniShop/produits`
 ### Résultat
 
 L'application UniShop a été déployée avec succès. Les tests fonctionnels et les vérifications SQL confirment son fonctionnement.
+
+# Évaluation 2 — Refactoring et API REST
+
+## Objectif
+
+Faire évoluer l'application UniShop afin d'améliorer
+sa modularité, sa maintenabilité et la séparation
+des responsabilités, puis exposer ses fonctionnalités
+métier à travers une API REST.
+
+## Technologies utilisées
+
+- Java 17
+- Jakarta Servlets
+- JSP / JSTL
+- Apache Tomcat 11
+- Maven
+- MySQL 8
+- JDBC
+- Jackson JSON
+- Postman
+- Git et GitHub
+- IntelliJ IDEA
+
+## Architecture logicielle
+
+L'application repose sur une architecture monolithique
+organisée en couches :
+
+Présentation Web / API REST
+|
+v
+Couche Service
+|
+v
+Couche DAO
+|
+v
+MySQL
+
+## Organisation des packages
+
+- web : contrôleurs de l'interface JSP.
+- rest : exposition des endpoints REST.
+- service : règles métier et transactions.
+- dao : accès aux données avec JDBC.
+- model : modèles métier.
+- dto : objets de transfert de données.
+- exception : exceptions métier.
+- util : configuration de la connexion MySQL.
+
+## Améliorations apportées
+
+- Introduction d'une couche Service.
+- Séparation des responsabilités.
+- Réduction du couplage entre les couches.
+- Centralisation des validations métier.
+- Conservation des transactions SQL.
+- Verrouillage du stock avec SELECT FOR UPDATE.
+- Gestion du commit et du rollback.
+- Utilisation des DTO.
+- Sérialisation et désérialisation JSON avec Jackson.
+- Gestion des erreurs HTTP.
+
+## URL de base
+
+http://localhost:8081/UniShop
+
+## Endpoints REST
+
+| Méthode | Endpoint | Description |
+|---------|----------|-------------|
+| GET | /api/produits | Lister les produits |
+| GET | /api/produits/{id} | Consulter un produit |
+| GET | /api/produits?q=souris | Rechercher un produit |
+| GET | /api/commandes | Lister les commandes |
+| GET | /api/commandes/{id} | Consulter une commande |
+| POST | /api/commandes | Créer une commande |
+
+## Exemple de création d'une commande
+
+POST /api/commandes
+
+Content-Type: application/json
+
+```json
+{
+    "nom": "Client Test",
+    "email": "test@example.com",
+    "produitId": 2,
+    "quantite": 1
+}
+```
+
+Exemple de réponse : HTTP 201 Created
+
+```json
+{
+    "commandeId": 7,
+    "message": "Commande enregistrée avec succès."
+}
+```
+
+## Codes HTTP
+
+- 200 : consultation réussie.
+- 201 : création réussie.
+- 400 : données invalides.
+- 404 : ressource inexistante.
+- 409 : stock insuffisant.
+- 405 : méthode non autorisée.
+- 415 : format de requête non supporté.
+- 500 : erreur interne du serveur.
+
+## Tests réalisés avec Postman
+
+| Scénario | HTTP obtenu | Résultat |
+|----------|-------------|----------|
+| Création d'une commande | 201 | Réussi |
+| Quantité invalide | 400 | Réussi |
+| E-mail invalide | 400 | Réussi |
+| Produit inexistant | 404 | Réussi |
+| Stock insuffisant | 409 | Réussi |
+| Liste des commandes | 200 | Réussi |
+| Consultation d'une commande | 200 | Réussi |
+| Commande inexistante | 404 | Réussi |
+| Identifiant alphabétique | 400 | Réussi |
+| Identifiant nul | 400 | Réussi |
+| Non-régression POST | 201 | Réussi |
+
+## Difficultés rencontrées
+
+Une NullPointerException provoquait une erreur HTTP 500
+lorsqu'un produit inexistant était demandé.
+
+La correction consiste à vérifier l'existence du produit
+avant d'accéder à son stock et à retourner une exception
+métier correspondant au code HTTP 404.
+
+## Limites actuelles
+
+L'application est destinée à un usage pédagogique local.
+L'authentification et le contrôle d'accès aux commandes
+restent à mettre en place avant un déploiement public.
+
+## Conclusion
+
+Le refactoring a permis d'améliorer la structure du code
+tout en conservant les fonctionnalités existantes.
+
+L'API REST constitue une base pour la prochaine évolution
+vers une architecture SOA avec orchestration BPMN.

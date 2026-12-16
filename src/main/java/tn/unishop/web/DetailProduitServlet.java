@@ -1,4 +1,4 @@
-package tn.unishop.web;
+import tn.unishop.service.ProduitService;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -11,11 +11,11 @@ import java.util.Optional;
 
 @WebServlet("/produit")
 public class DetailProduitServlet extends HttpServlet {
-    private final ProduitDAO produitDAO = new ProduitDAO();
+    private final ProduitService produitService = new ProduitService();
     @Override protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         try {
             int id = Integer.parseInt(request.getParameter("id"));
-            Optional<Produit> produit = produitDAO.trouverParId(id);
+            Optional<Produit> produit = produitService.trouverParId(id);
             if (produit.isEmpty()) { response.sendError(HttpServletResponse.SC_NOT_FOUND, "Produit introuvable."); return; }
             request.setAttribute("produit", produit.get());
             request.getRequestDispatcher("/WEB-INF/views/detailProduit.jsp").forward(request, response);
