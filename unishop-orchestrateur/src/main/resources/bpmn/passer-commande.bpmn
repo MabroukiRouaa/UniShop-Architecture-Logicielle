@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_UniShop" targetNamespace="http://unishop.tn/bpmn">
+<bpmn:error id="err_produit" name="PRODUIT_INTROUVABLE" errorCode="PRODUIT_INTROUVABLE"/>
+<bpmn:error id="err_stock" name="STOCK_CONFLIT" errorCode="STOCK_CONFLIT"/>
+<bpmn:process id="passerCommande" name="Passer une commande UniShop" isExecutable="true" camunda:historyTimeToLive="30">
+<bpmn:startEvent id="start" name="Commande demandee">
+  <bpmn:extensionElements><camunda:formData>
+    <camunda:formField id="nom" label="Nom du client" type="string"><camunda:validation><camunda:constraint name="required"/></camunda:validation></camunda:formField>
+    <camunda:formField id="email" label="E-mail" type="string"><camunda:validation><camunda:constraint name="required"/></camunda:validation></camunda:formField>
+    <camunda:formField id="produitId" label="Identifiant du produit" type="long"><camunda:validation><camunda:constraint name="required"/></camunda:validation></camunda:formField>
+    <camunda:formField id="quantite" label="Quantite" type="long" defaultValue="1"><camunda:validation><camunda:constraint name="required"/></camunda:validation></camunda:formField>
+  </camunda:formData></bpmn:extensionElements><bpmn:outgoing>f1</bpmn:outgoing></bpmn:startEvent>
+<bpmn:serviceTask id="t_consulter" camunda:asyncBefore="true" name="Consulter le produit&#10;(GET /api/produits/{id})" camunda:delegateExpression="${consulterProduitDelegate}"><bpmn:incoming>f1</bpmn:incoming><bpmn:outgoing>f2</bpmn:outgoing></bpmn:serviceTask>
+<bpmn:boundaryEvent id="b_produit" name="404" attachedToRef="t_consulter"><bpmn:outgoing>f11</bpmn:outgoing><bpmn:errorEventDefinition errorRef="err_produit"/></bpmn:boundaryEvent>
+<bpmn:exclusiveGateway id="gw_stock" name="Stock suffisant ?" default="f4"><bpmn:incoming>f2</bpmn:incoming><bpmn:outgoing>f3</bpmn:outgoing><bpmn:outgoing>f4</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:exclusiveGateway id="gw_montant" name="Montant eleve ?" default="f6"><bpmn:incoming>f3</bpmn:incoming><bpmn:outgoing>f5</bpmn:outgoing><bpmn:outgoing>f6</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:userTask id="t_valider" name="Valider la commande (responsable)" camunda:assignee="admin">
+  <bpmn:extensionElements><camunda:formData>
+    <camunda:formField id="approuve" label="Approuver la commande ?" type="boolean" defaultValue="true"/>
+  </camunda:formData></bpmn:extensionElements><bpmn:incoming>f5</bpmn:incoming><bpmn:outgoing>f7</bpmn:outgoing></bpmn:userTask>
+<bpmn:exclusiveGateway id="gw_appr" name="Approuvee ?" default="f9"><bpmn:incoming>f7</bpmn:incoming><bpmn:outgoing>f8</bpmn:outgoing><bpmn:outgoing>f9</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:serviceTask id="t_creer" camunda:asyncBefore="true" name="Creer la commande&#10;(POST /api/commandes)" camunda:delegateExpression="${creerCommandeDelegate}"><bpmn:incoming>f6</bpmn:incoming><bpmn:incoming>f8</bpmn:incoming><bpmn:outgoing>f10</bpmn:outgoing></bpmn:serviceTask>
+<bpmn:boundaryEvent id="b_conflit" name="409" attachedToRef="t_creer"><bpmn:outgoing>f12</bpmn:outgoing><bpmn:errorEventDefinition errorRef="err_stock"/></bpmn:boundaryEvent>
+<bpmn:endEvent id="end_ok" name="Commande creee"><bpmn:incoming>f10</bpmn:incoming></bpmn:endEvent>
+<bpmn:endEvent id="end_produit" name="Refusee : produit introuvable"><bpmn:incoming>f11</bpmn:incoming></bpmn:endEvent>
+<bpmn:endEvent id="end_stock" name="Refusee : stock insuffisant"><bpmn:incoming>f4</bpmn:incoming></bpmn:endEvent>
+<bpmn:endEvent id="end_refus" name="Refusee par le responsable"><bpmn:incoming>f9</bpmn:incoming></bpmn:endEvent>
+<bpmn:endEvent id="end_conflit" name="Refusee : conflit de stock"><bpmn:incoming>f12</bpmn:incoming></bpmn:endEvent>
+<bpmn:sequenceFlow id="f1" sourceRef="start" targetRef="t_consulter"/>
+<bpmn:sequenceFlow id="f2" sourceRef="t_consulter" targetRef="gw_stock"/>
+<bpmn:sequenceFlow id="f3" sourceRef="gw_stock" targetRef="gw_montant" name="oui"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${stock &gt;= quantite}</bpmn:conditionExpression></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="f4" sourceRef="gw_stock" targetRef="end_stock" name="non"/>
+<bpmn:sequenceFlow id="f5" sourceRef="gw_montant" targetRef="t_valider" name="&gt; 1000 TND"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${montant &gt; 1000}</bpmn:conditionExpression></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="f6" sourceRef="gw_montant" targetRef="t_creer" name="&lt;= 1000 TND"/>
+<bpmn:sequenceFlow id="f7" sourceRef="t_valider" targetRef="gw_appr"/>
+<bpmn:sequenceFlow id="f8" sourceRef="gw_appr" targetRef="t_creer" name="approuvee"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${approuve == true}</bpmn:conditionExpression></bpmn:sequenceFlow>
+<bpmn:sequenceFlow id="f9" sourceRef="gw_appr" targetRef="end_refus" name="refusee"/>
+<bpmn:sequenceFlow id="f10" sourceRef="t_creer" targetRef="end_ok"/>
+<bpmn:sequenceFlow id="f11" sourceRef="b_produit" targetRef="end_produit"/>
+<bpmn:sequenceFlow id="f12" sourceRef="b_conflit" targetRef="end_conflit"/>
+</bpmn:process>
+<bpmndi:BPMNDiagram id="Diagram_1"><bpmndi:BPMNPlane id="Plane_1" bpmnElement="passerCommande">
+<bpmndi:BPMNShape id="start_di" bpmnElement="start"><dc:Bounds x="152" y="182" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="t_consulter_di" bpmnElement="t_consulter"><dc:Bounds x="240" y="160" width="100" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="gw_stock_di" bpmnElement="gw_stock"><dc:Bounds x="400" y="175" width="50" height="50"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="gw_montant_di" bpmnElement="gw_montant"><dc:Bounds x="500" y="175" width="50" height="50"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="t_valider_di" bpmnElement="t_valider"><dc:Bounds x="590" y="160" width="100" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="gw_appr_di" bpmnElement="gw_appr"><dc:Bounds x="740" y="175" width="50" height="50"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="t_creer_di" bpmnElement="t_creer"><dc:Bounds x="830" y="160" width="100" height="80"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="end_ok_di" bpmnElement="end_ok"><dc:Bounds x="990" y="182" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="b_produit_di" bpmnElement="b_produit"><dc:Bounds x="262" y="222" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="end_produit_di" bpmnElement="end_produit"><dc:Bounds x="262" y="330" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="end_stock_di" bpmnElement="end_stock"><dc:Bounds x="407" y="330" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="end_refus_di" bpmnElement="end_refus"><dc:Bounds x="747" y="330" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="b_conflit_di" bpmnElement="b_conflit"><dc:Bounds x="862" y="222" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="end_conflit_di" bpmnElement="end_conflit"><dc:Bounds x="862" y="330" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNEdge id="f1_di" bpmnElement="f1"><di:waypoint x="188" y="200"/><di:waypoint x="240" y="200"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f2_di" bpmnElement="f2"><di:waypoint x="340" y="200"/><di:waypoint x="400" y="200"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f3_di" bpmnElement="f3"><di:waypoint x="450" y="200"/><di:waypoint x="500" y="200"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f4_di" bpmnElement="f4"><di:waypoint x="425" y="225"/><di:waypoint x="425" y="330"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f5_di" bpmnElement="f5"><di:waypoint x="550" y="200"/><di:waypoint x="590" y="200"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f6_di" bpmnElement="f6"><di:waypoint x="525" y="175"/><di:waypoint x="525" y="110"/><di:waypoint x="880" y="110"/><di:waypoint x="880" y="160"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f7_di" bpmnElement="f7"><di:waypoint x="690" y="200"/><di:waypoint x="740" y="200"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f8_di" bpmnElement="f8"><di:waypoint x="790" y="200"/><di:waypoint x="830" y="200"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f9_di" bpmnElement="f9"><di:waypoint x="765" y="225"/><di:waypoint x="765" y="330"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f10_di" bpmnElement="f10"><di:waypoint x="930" y="200"/><di:waypoint x="990" y="200"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f11_di" bpmnElement="f11"><di:waypoint x="280" y="258"/><di:waypoint x="280" y="330"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f12_di" bpmnElement="f12"><di:waypoint x="880" y="258"/><di:waypoint x="880" y="330"/></bpmndi:BPMNEdge>
+</bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
+</bpmn:definitions>
